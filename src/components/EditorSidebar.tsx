@@ -668,7 +668,7 @@ export function EditorSidebar({
         'Music',
         config.customMusicName
           ? `Custom: ${config.customMusicName}`
-          : 'An original music-box track comes with it',
+          : 'Default track: Kashish',
         'FREE',
         <div className="space-y-3">
           <div className="flex items-center justify-between rounded-xl bg-[#faf6f0] px-3 py-2">
@@ -704,7 +704,7 @@ export function EditorSidebar({
             <p className="mb-2 text-[11.5px] font-medium text-[#7c6a5d]">
               {config.customMusicName
                 ? `Active track: ${config.customMusicName}`
-                : 'Upload your own .mp3 / .wav / .ogg audio (up to 25 MB)'}
+                : 'Default: Kashish. Upload your own .mp3 / .wav / .ogg audio (up to 25 MB) to replace it.'}
             </p>
             <div className="flex items-center justify-center gap-2">
               <button

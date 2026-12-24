@@ -81,16 +81,72 @@ const MELODY: Array<[string | null, number, string | null]> = [
   [null, 0.5, null],
 ];
 
+const DEFAULT_TRACK_URL = '/default-track.mp3';
+
 class WonderlandAudio {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
+  private defaultAudio: HTMLAudioElement | null = null;
+  private defaultAudioFailed = false;
   private customAudio: HTMLAudioElement | null = null;
   private customSrcUrl: string | null = null;
   private musicTimer: number | null = null;
-  private stepIdx = 0;
   private isPlaying = false;
   private musicEnabled = true;
   private sfxEnabled = true;
+  private stepIdx = 0;
+  private unlockCleanup: (() => void) | null = null;
+
+  private getDefaultAudio(): HTMLAudioElement | null {
+    if (typeof window === 'undefined' || typeof Audio === 'undefined' || this.defaultAudioFailed) {
+      return null;
+    }
+    if (!this.defaultAudio) {
+      const audio = new Audio(DEFAULT_TRACK_URL);
+      audio.loop = true;
+      audio.volume = 0.55;
+      audio.preload = 'auto';
+      audio.addEventListener('error', () => {
+        this.defaultAudioFailed = true;
+        if (this.isPlaying && this.musicEnabled && !this.customAudio) {
+          this.ensureCtx();
+          if (this.musicTimer === null) {
+            this.scheduleNextNote();
+          }
+        }
+      });
+      this.defaultAudio = audio;
+    }
+    return this.defaultAudio;
+  }
+
+  private getActiveTrack(): HTMLAudioElement | null {
+    return this.customAudio ?? this.getDefaultAudio();
+  }
+
+  private clearUnlockListeners() {
+    if (this.unlockCleanup) {
+      this.unlockCleanup();
+      this.unlockCleanup = null;
+    }
+  }
+
+  private attachUnlockListeners(track: HTMLAudioElement) {
+    if (typeof window === 'undefined') return;
+    this.clearUnlockListeners();
+    const retry = () => {
+      this.clearUnlockListeners();
+      if (!this.isPlaying || !this.musicEnabled) return;
+      if (this.getActiveTrack() !== track) return;
+      track.play().catch(() => {});
+    };
+    window.addEventListener('pointerdown', retry, { once: true, passive: true });
+    window.addEventListener('keydown', retry, { once: true, passive: true });
+    this.unlockCleanup = () => {
+      window.removeEventListener('pointerdown', retry);
+      window.removeEventListener('keydown', retry);
+    };
+  }
 
   private ensureCtx(): AudioContext | null {
     if (typeof window === 'undefined') return null;
@@ -125,6 +181,10 @@ class WonderlandAudio {
       this.customAudio.pause();
       this.customAudio = null;
     }
+    if (this.defaultAudio) {
+      this.defaultAudio.pause();
+    }
+    this.clearUnlockListeners();
     if (dataUrl) {
       const audio = new Audio(dataUrl);
       audio.loop = true;
@@ -141,11 +201,40 @@ class WonderlandAudio {
     this.isPlaying = true;
     if (!this.musicEnabled) return;
 
-    if (this.customAudio) {
+    const track = this.getActiveTrack();
+    if (track) {
       this.clearMusicBoxTimer();
-      this.customAudio.play().catch(() => {
-        // Autoplay might wait for next user gesture
-      });
+      if (track === this.customAudio && this.defaultAudio) {
+        this.defaultAudio.pause();
+      } else if (track === this.defaultAudio && this.customAudio) {
+        this.customAudio.pause();
+      }
+      const playPromise = track.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise
+          .then(() => {
+            this.clearUnlockListeners();
+          })
+          .catch((err: unknown) => {
+            const name =
+              err && typeof err === 'object' && 'name' in err
+                ? String((err as { name: unknown }).name)
+                : '';
+            if (name === 'NotAllowedError' || name === 'AbortError') {
+              // Autoplay blocked or interrupted — wait for next user gesture
+              this.attachUnlockListeners(track);
+            } else if (track === this.defaultAudio) {
+              // File failed to load/decode — fall back to procedural music-box synth
+              this.defaultAudioFailed = true;
+              if (this.isPlaying && this.musicEnabled && !this.customAudio) {
+                this.ensureCtx();
+                if (this.musicTimer === null) {
+                  this.scheduleNextNote();
+                }
+              }
+            }
+          });
+      }
       return;
     }
 
@@ -155,9 +244,13 @@ class WonderlandAudio {
   }
 
   public stopMusic() {
+    this.clearUnlockListeners();
     this.clearMusicBoxTimer();
     if (this.customAudio) {
       this.customAudio.pause();
+    }
+    if (this.defaultAudio) {
+      this.defaultAudio.pause();
     }
   }
 
@@ -169,7 +262,7 @@ class WonderlandAudio {
   }
 
   private scheduleNextNote() {
-    if (!this.isPlaying || !this.musicEnabled || this.customAudio) return;
+    if (!this.isPlaying || !this.musicEnabled || this.getActiveTrack()) return;
     const ctx = this.ensureCtx();
     const [note, beats, bass] = MELODY[this.stepIdx % MELODY.length];
     this.stepIdx = (this.stepIdx + 1) % MELODY.length;
