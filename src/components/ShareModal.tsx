@@ -113,7 +113,7 @@ export function ShareModal({
       // Local dev fallback when Netlify Functions aren't attached yet
       setPublishedUrl(null);
       setPublishNote(
-        'Short /g/ links with photos activate automatically when deployed to Netlify. Instant preview link copied below!'
+        'Short /g/ links with photos activate once the Blob store is connected on Vercel. Instant preview link copied below!'
       );
       try {
         await navigator.clipboard.writeText(fallbackUrl);
