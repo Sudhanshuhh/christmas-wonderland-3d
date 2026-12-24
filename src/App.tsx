@@ -48,6 +48,9 @@ export function App() {
     if (getGiftSlugFromPath()) return params.get('mode') !== 'editor';
     return params.get('mode') === 'gift';
   });
+  // Only show a "Back to editor" pill when the creator clicked Preview inside the studio.
+  // Recipients opening a gifted link (/g/... or ?mode=gift) never see any Customize button.
+  const [creatorPreview, setCreatorPreview] = useState<boolean>(false);
   const [loadingRemoteGift, setLoadingRemoteGift] = useState<boolean>(() =>
     Boolean(getGiftSlugFromPath())
   );
@@ -134,6 +137,7 @@ export function App() {
         const params = new URLSearchParams(window.location.search);
         const modeParam = params.get('mode');
         setGiftMode(modeParam ? modeParam !== 'editor' : res.mode !== 'editor');
+        setCreatorPreview(false);
         const startScene = params.get('start') || res.start;
         if (startScene === 'walk') engineRef.current?.jumpToSection('walk');
         else if (startScene === 'museum') engineRef.current?.jumpToSection('museum');
@@ -291,14 +295,19 @@ export function App() {
       {giftMode ? (
         <div className="relative h-screen w-screen overflow-hidden">
           {sceneContent}
-          <button
-            type="button"
-            onClick={() => setGiftMode(false)}
-            className="fixed bottom-4 right-4 z-40 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3.5 py-2 text-[12px] font-bold text-white backdrop-blur-md border border-white/20 hover:bg-black/80 cursor-pointer"
-          >
-            <Settings2 className="h-3.5 w-3.5" />
-            Customize
-          </button>
+          {creatorPreview && (
+            <button
+              type="button"
+              onClick={() => {
+                setGiftMode(false);
+                setCreatorPreview(false);
+              }}
+              className="fixed bottom-4 right-4 z-40 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3.5 py-2 text-[12px] font-bold text-white backdrop-blur-md border border-white/20 hover:bg-black/80 cursor-pointer"
+            >
+              <Settings2 className="h-3.5 w-3.5" />
+              Back to editor
+            </button>
+          )}
         </div>
       ) : (
         <div className="flex h-screen flex-col overflow-hidden">
@@ -332,7 +341,10 @@ export function App() {
 
               <button
                 type="button"
-                onClick={() => setGiftMode(true)}
+                onClick={() => {
+                  setCreatorPreview(true);
+                  setGiftMode(true);
+                }}
                 className="inline-flex items-center gap-1.5 rounded-full border border-[#dfd3c4] bg-white px-3.5 py-1.5 text-[12.5px] font-extrabold text-[#3c2f28] transition hover:bg-[#f6efe5] cursor-pointer"
                 title="Preview full-screen recipient mode"
               >
@@ -447,7 +459,10 @@ export function App() {
             engineRef.current?.replay();
           }}
           onReset={handleReset}
-          onOpenGiftMode={() => setGiftMode(true)}
+          onOpenGiftMode={() => {
+            setCreatorPreview(true);
+            setGiftMode(true);
+          }}
           onClose={() => setShareOpen(false)}
         />
       )}

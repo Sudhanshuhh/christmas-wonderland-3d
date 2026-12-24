@@ -1,9 +1,13 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowLeftRight,
+  ArrowUp,
   ChevronDown,
   ChevronUp,
   Footprints,
   Gift,
+  GripVertical,
   Image as ImageIcon,
   Images,
   Mail,
@@ -57,6 +61,28 @@ export function EditorSidebar({
 }: EditorSidebarProps) {
   const bulkInputRef = useRef<HTMLInputElement>(null);
   const musicInputRef = useRef<HTMLInputElement>(null);
+  const [dragPhotoIdx, setDragPhotoIdx] = useState<number | null>(null);
+  const [swapSourceIdx, setSwapSourceIdx] = useState<number | null>(null);
+
+  const swapPhotos = (fromIdx: number, toIdx: number) => {
+    if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= 13 || toIdx >= 13) return;
+    onChange((prev) => {
+      const next = [...prev.photos];
+      const maxIdx = Math.max(fromIdx, toIdx);
+      while (next.length <= maxIdx) {
+        next.push({
+          id: `empty-${next.length}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+          name: `Frame ${next.length + 1}`,
+          dataUrl: '',
+        });
+      }
+      const temp = next[fromIdx];
+      next[fromIdx] = next[toIdx];
+      next[toIdx] = temp;
+      return { ...prev, photos: next.slice(0, 13) };
+    });
+    setSwapSourceIdx(null);
+  };
 
   const handleBulkPhotos = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -426,17 +452,43 @@ export function EditorSidebar({
         'STEP 3',
         <div className="space-y-2.5">
           <p className="text-[11.5px] leading-relaxed text-[#7c6a5d]">
-            Photo 1 hangs in frame 1, photo 2 in frame 2, and so on. Empty
-            spots display painted Christmas scenes in the Ice Palace.
+            Photo 1 hangs in frame 1, photo 2 in frame 2, and so on. Drag frames,
+            use arrows, or click Swap to switch any two photos.
           </p>
+          {swapSourceIdx !== null && (
+            <div className="flex items-center justify-between rounded-xl bg-[#f4ebfc] px-3 py-1.5 text-[11px] font-bold text-[#6c3ba1]">
+              <span>Swapping Frame #{swapSourceIdx + 1} — pick another frame</span>
+              <button
+                type="button"
+                onClick={() => setSwapSourceIdx(null)}
+                className="underline cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          )}
           <div className="max-h-72 space-y-2 overflow-y-auto pr-1 studio-scroll">
             {Array.from({ length: 13 }).map((_, idx) => {
               const photo = config.photos[idx];
+              const isSwapSelected = swapSourceIdx === idx;
               return (
                 <div
                   key={idx}
-                  className="flex items-center gap-2.5 rounded-xl border border-[#eee5d8] bg-[#fcfaf7] p-2"
+                  draggable
+                  onDragStart={() => setDragPhotoIdx(idx)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={() => {
+                    if (dragPhotoIdx !== null) swapPhotos(dragPhotoIdx, idx);
+                    setDragPhotoIdx(null);
+                  }}
+                  onDragEnd={() => setDragPhotoIdx(null)}
+                  className={`flex items-center gap-2 rounded-xl border p-2 transition ${
+                    isSwapSelected
+                      ? 'border-[#9e62d1] bg-[#f8f2fe] ring-1 ring-[#9e62d1]'
+                      : 'border-[#eee5d8] bg-[#fcfaf7]'
+                  }`}
                 >
+                  <GripVertical className="h-3.5 w-3.5 shrink-0 text-[#c1b2a1] cursor-grab" />
                   <label
                     className="relative flex h-12 w-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-dashed border-[#cbbba7] bg-[#f5efe6] text-[9.5px] font-extrabold text-[#8a7665] hover:border-[#9e62d1]"
                     title="Upload photo for this frame"
@@ -475,6 +527,48 @@ export function EditorSidebar({
                       }
                       className="w-full rounded-lg border border-[#e6ddd1] bg-white px-2.5 py-1 text-[12px] font-semibold outline-none focus:border-[#9e62d1]"
                     />
+                  </div>
+                  <div className="flex flex-col gap-0.5 shrink-0">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => swapPhotos(idx, idx - 1)}
+                      className="rounded bg-white p-0.5 text-[#6e5c50] hover:bg-[#eee5d8] disabled:opacity-30 cursor-pointer"
+                      title="Swap with previous frame"
+                    >
+                      <ArrowUp className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (swapSourceIdx === null) setSwapSourceIdx(idx);
+                        else if (swapSourceIdx === idx) setSwapSourceIdx(null);
+                        else swapPhotos(swapSourceIdx, idx);
+                      }}
+                      className={`rounded p-0.5 cursor-pointer ${
+                        isSwapSelected
+                          ? 'bg-[#9e62d1] text-white'
+                          : 'bg-white text-[#9e62d1] hover:bg-[#f2e8fc]'
+                      }`}
+                      title={
+                        swapSourceIdx === null
+                          ? 'Pick this photo to swap with another'
+                          : isSwapSelected
+                          ? 'Cancel swap'
+                          : `Swap with Frame #${swapSourceIdx + 1}`
+                      }
+                    >
+                      <ArrowLeftRight className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === 12}
+                      onClick={() => swapPhotos(idx, idx + 1)}
+                      className="rounded bg-white p-0.5 text-[#6e5c50] hover:bg-[#eee5d8] disabled:opacity-30 cursor-pointer"
+                      title="Swap with next frame"
+                    >
+                      <ArrowDown className="h-3 w-3" />
+                    </button>
                   </div>
                 </div>
               );
@@ -677,42 +771,84 @@ export function EditorSidebar({
             onChange={(e) => handleBulkPhotos(e.target.files)}
           />
           {config.photos.length > 0 && (
-            <div className="grid grid-cols-3 gap-2">
-              {config.photos.map((photo, idx) => (
-                <div
-                  key={photo.id}
-                  className="group relative aspect-square overflow-hidden rounded-xl border border-[#e6ddd1] bg-[#f5efe6]"
-                >
-                  {photo.dataUrl ? (
-                    <img
-                      src={photo.dataUrl}
-                      alt={photo.name}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center text-[11px] font-bold text-[#9c8c7c]">
-                      #{idx + 1}
+            <>
+              <p className="text-[11px] font-semibold text-[#8a7c71]">
+                Drag a tile onto another or tap the swap button to reorder frames.
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                {config.photos.map((photo, idx) => {
+                  const isSwapSelected = swapSourceIdx === idx;
+                  return (
+                    <div
+                      key={photo.id}
+                      draggable
+                      onDragStart={() => setDragPhotoIdx(idx)}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={() => {
+                        if (dragPhotoIdx !== null) swapPhotos(dragPhotoIdx, idx);
+                        setDragPhotoIdx(null);
+                      }}
+                      onDragEnd={() => setDragPhotoIdx(null)}
+                      className={`group relative aspect-square overflow-hidden rounded-xl border bg-[#f5efe6] cursor-grab active:cursor-grabbing ${
+                        isSwapSelected
+                          ? 'border-[#9e62d1] ring-2 ring-[#9e62d1]'
+                          : 'border-[#e6ddd1]'
+                      }`}
+                    >
+                      {photo.dataUrl ? (
+                        <img
+                          src={photo.dataUrl}
+                          alt={photo.name}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center text-[11px] font-bold text-[#9c8c7c]">
+                          #{idx + 1}
+                        </div>
+                      )}
+                      <span className="absolute left-1 top-1 rounded-md bg-black/65 px-1.5 py-0.5 text-[9.5px] font-bold text-white">
+                        {idx + 1}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (swapSourceIdx === null) setSwapSourceIdx(idx);
+                          else if (swapSourceIdx === idx) setSwapSourceIdx(null);
+                          else swapPhotos(swapSourceIdx, idx);
+                        }}
+                        className={`absolute bottom-1 left-1 rounded-md p-1 text-white transition cursor-pointer ${
+                          isSwapSelected
+                            ? 'bg-[#9e62d1] opacity-100'
+                            : 'bg-black/60 opacity-0 group-hover:opacity-100'
+                        }`}
+                        title={
+                          swapSourceIdx === null
+                            ? 'Swap this photo with another'
+                            : isSwapSelected
+                            ? 'Cancel swap'
+                            : `Swap with #${swapSourceIdx + 1}`
+                        }
+                      >
+                        <ArrowLeftRight className="h-3 w-3" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onChange((prev) => ({
+                            ...prev,
+                            photos: prev.photos.filter((_, i) => i !== idx),
+                          }))
+                        }
+                        className="absolute right-1 top-1 rounded-md bg-red-600/90 p-1 text-white opacity-0 transition group-hover:opacity-100 cursor-pointer"
+                        title="Remove photo"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
                     </div>
-                  )}
-                  <span className="absolute left-1 top-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[9.5px] font-bold text-white">
-                    {idx + 1}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onChange((prev) => ({
-                        ...prev,
-                        photos: prev.photos.filter((_, i) => i !== idx),
-                      }))
-                    }
-                    className="absolute right-1 top-1 rounded-md bg-red-600/90 p-1 text-white opacity-0 transition group-hover:opacity-100"
-                    title="Remove photo"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </button>
-                </div>
-              ))}
-            </div>
+                  );
+                })}
+              </div>
+            </>
           )}
         </div>
       )}

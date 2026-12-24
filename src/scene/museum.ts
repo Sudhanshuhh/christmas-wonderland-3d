@@ -138,23 +138,10 @@ export function createMuseumHall(): MuseumHall {
   ceiling.position.y = hallH;
   group.add(leftWall, rightWall, backWall, frontWall, ceiling);
 
-  // Crystal columns & overhead warm chandelier orbs
-  const pillarMat = new THREE.MeshStandardMaterial({
-    color: '#e0f2fe',
-    emissive: '#818cf8',
-    emissiveIntensity: 0.25,
-    roughness: 0.2,
-    metalness: 0.3,
-  });
+  // Overhead warm chandelier orbs & lights (no vertical pillars obstructing frames)
   const goldMat = new THREE.MeshStandardMaterial({ color: '#f2c14e', metalness: 0.7, roughness: 0.25 });
 
   for (let z = -12; z <= 12; z += 8) {
-    for (const side of [-1, 1]) {
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, hallH, 10), pillarMat);
-      col.position.set(side * (hallW / 2 - 0.5), hallH / 2, z);
-      group.add(col);
-    }
-
     // Chandelier glow orb
     const chand = new THREE.Mesh(
       new THREE.SphereGeometry(0.42, 12, 12),
@@ -276,7 +263,7 @@ export function createMuseumHall(): MuseumHall {
         const photo = photos[f.index];
         const rawCap = captions[f.index] || `Memory ${f.index + 1}`;
         const cap = applyTokens(rawCap, theirName, yourName);
-        const key = `${photo?.dataUrl?.slice(0, 64) || 'none'}|${photo?.dataUrl?.length || 0}|${cap}`;
+        const key = `${photo?.id || 'none'}|${photo?.dataUrl?.slice(0, 48) || 'none'}|${photo?.dataUrl?.length || 0}|${cap}`;
         if (lastCacheKey[f.index] === key) return;
         lastCacheKey[f.index] = key;
 
