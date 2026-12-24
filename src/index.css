@@ -1,0 +1,132 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+  }
+}
+
+.font-festive {
+  font-family: 'Berkshire Swash', 'Mountains of Christmas', Georgia, serif;
+}
+
+.font-christmas {
+  font-family: 'Mountains of Christmas', 'Berkshire Swash', cursive, serif;
+}
+
+.font-letter {
+  font-family: 'Lora', Georgia, serif;
+}
+
+.font-script {
+  font-family: 'Great Vibes', cursive;
+}
+
+/* Soft studio scrollbar */
+.studio-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.studio-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.studio-scroll::-webkit-scrollbar-thumb {
+  background: rgba(138, 114, 96, 0.25);
+  border-radius: 9999px;
+}
+.studio-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(138, 114, 96, 0.45);
+}
+
+@keyframes floatUpHeart {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 0) scale(0.5) rotate(0deg);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(-50%, -25px) scale(1.1) rotate(-8deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--drift, 0px)), -260px) scale(0.85) rotate(12deg);
+  }
+}
+
+@keyframes flashFade {
+  0% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes shimmerGold {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes kissHeartStorm {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10vh) scale(0.4) rotate(-14deg);
+  }
+  12% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--drift, 0px)), -108vh) scale(1.25) rotate(16deg);
+  }
+}
+
+.animate-kiss-heart {
+  animation: kissHeartStorm var(--dur, 3.6s) ease-out forwards;
+}
+
+.animate-float-heart {
+  animation: floatUpHeart 2.4s ease-out forwards;
+}
+
+.animate-flash {
+  animation: flashFade 0.65s ease-out forwards;
+}
+
+.animate-pop-in {
+  animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.btn-gold-shimmer {
+  background: linear-gradient(110deg, #f3c44b 0%, #ffe69a 40%, #f5b935 70%, #e5a324 100%);
+  background-size: 220% 100%;
+  box-shadow: 0 8px 28px rgba(245, 185, 53, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+.btn-gold-shimmer:hover {
+  animation: shimmerGold 1.4s linear infinite;
+}
+
+.text-shadow-scene {
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.72), 0 0 28px rgba(10, 18, 38, 0.55);
+}
+
+.text-shadow-gold {
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.55), 0 0 22px rgba(255, 212, 128, 0.55);
+}
