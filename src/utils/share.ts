@@ -192,8 +192,12 @@ export async function publishGiftLink(
 export async function fetchGiftBySlug(
   slug: string
 ): Promise<{ config: GiftConfig; mode: 'gift' | 'editor'; start: ShareStartScene } | null> {
-  const res = await fetch(`/api/gifts/${encodeURIComponent(slug)}`);
+  const res = await fetch(`/api/gifts?slug=${encodeURIComponent(slug)}`, {
+    cache: 'no-store',
+  });
   if (!res.ok) return null;
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) return null;
   const record = (await res.json()) as RemoteGiftRecord;
   return {
     config: mergeConfig(record.config || {}),
